@@ -1,19 +1,19 @@
 import time
 import asyncio
 
-from QueueFlow.entity.agent import Agent
 from QueueFlow.entity.agent_skill import AgentSkill
 from QueueFlow.entity.call_request import CallRequest
 from QueueFlow.entity.chat_request import ChatRequest
 
-from QueueFlow.dao.queue_flow_service import QueueFlowService
+from QueueFlow.dao.sql_queue_flow_dao import SQLQueueFlowDAO
+from QueueFlow.dao.sql_queue_flow_service import SQLQueueFlowService
 
 from QueueFlow.util.request_producer import RequestProducer
 from QueueFlow.util.routing_pipeline import RoutingPipeline
 from QueueFlow.util.sla_monitor import SLAMonitor
 from QueueFlow.util.analytics import QueueAnalytics
 from QueueFlow.util.notification import NotificationService
-
+from QueueFlow.util.database_loader import load_database_data
 
 def display_dashboard(service):
 
@@ -60,36 +60,10 @@ def display_dashboard(service):
 
 
 def main():
-
-    service = QueueFlowService()
-
-    # Create agents
-    agent1 = service.register_agent(
-        Agent(first_name="Arun", last_name="Kumar", status="Available")
-    )
-
-    agent2 = service.register_agent(
-        Agent(first_name="Priya", last_name="Ravi", status="Available")
-    )
-
-    agent3 = service.register_agent(
-        Agent(first_name="Kavin", last_name="Raj", status="Available")
-    )
-
-    # Skill ID 1 = General Support
-    # Skill ID 2 = Technical Support
-
-    service.add_agent_skill(
-        AgentSkill(agent_id=agent1.agent_id, skill_id=1, proficiency_level=5)
-    )
-
-    service.add_agent_skill(
-        AgentSkill(agent_id=agent2.agent_id, skill_id=1, proficiency_level=4)
-    )
-
-    service.add_agent_skill(
-        AgentSkill(agent_id=agent3.agent_id, skill_id=2, proficiency_level=5)
-    )
+    
+    dao = SQLQueueFlowDAO()
+    service = SQLQueueFlowService(dao)
+    load_database_data(service, dao)
 
     # Notification setup
     notification_service = NotificationService()
@@ -125,22 +99,6 @@ def main():
     sla_monitor.start()
 
     try:
-        # Initial requests
-        producer.produce(
-            CallRequest(
-                customer_id=1,
-                required_skill_id=1,
-                priority=3
-            )
-        )
-
-        producer.produce(
-            ChatRequest(
-                customer_id=2,
-                required_skill_id=2,
-                priority=5
-            )
-        )
 
         time.sleep(1)
 

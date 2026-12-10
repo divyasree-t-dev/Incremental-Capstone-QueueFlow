@@ -17,18 +17,27 @@ class SLAMonitor:
 
         self.stop_event = Event()
         self.thread = None
+        self.alerted_request_ids = set()
 
     def check_sla(self):
         breaching_requests = self.service.get_sla_breaching_requests(
             self.threshold_seconds
         )
 
-        if breaching_requests:
-            for request in breaching_requests:
+        current_breaching_ids = {
+            request.request_id for request in breaching_requests
+        }
+
+        # Notify only newly breaching requests
+        for request in breaching_requests:
+            if request.request_id not in self.alerted_request_ids:
                 self.notification_service.notify_all(
                     f"SLA WARNING: Request {request.request_id} "
                     f"is waiting beyond the allowed threshold."
                 )
+
+        # Remember current alerts; remove requests that are no longer breaching
+        self.alerted_request_ids = current_breaching_ids
 
         print(
             f"SLA check completed. "

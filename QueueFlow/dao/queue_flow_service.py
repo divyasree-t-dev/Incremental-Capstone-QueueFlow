@@ -117,7 +117,8 @@ class QueueFlowService(IQueueFlowService):
                 request_id,
                 selected_agent.agent_id
             )
-
+        
+        
     def assign_agent(self, request_id, agent_id):
         with self.lock:
             request = self.requests.get(request_id)
@@ -131,9 +132,7 @@ class QueueFlowService(IQueueFlowService):
                 raise AgentNotFoundError(agent_id)
 
             if agent.status != "Available":
-                raise NoAgentsAvailableError(
-                    request.required_skill_id
-                )
+                raise NoAgentsAvailableError(request.required_skill_id)
 
             has_skill = any(
                 mapping.agent_id == agent_id
@@ -142,9 +141,7 @@ class QueueFlowService(IQueueFlowService):
             )
 
             if not has_skill:
-                raise NoAgentsAvailableError(
-                    request.required_skill_id
-                )
+                raise NoAgentsAvailableError(request.required_skill_id)
 
             if request.status not in {"Queued", "Escalated"}:
                 raise ValueError("Request is not eligible for assignment.")
@@ -167,6 +164,7 @@ class QueueFlowService(IQueueFlowService):
 
             return decision
 
+        
     def complete_request(self, request_id):
         with self.lock:
             request = self.requests.get(request_id)
